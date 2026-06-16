@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(chmod +x /Users/jamesmontealegre/Documents/projects/lab-BCP-resilience/terraform/scripts/init-backend.sh /Users/jamesmontealegre/Documents/projects/lab-BCP-resilience/terraform/scripts/destroy-all.sh)",
+      "Bash(chmod +x /Users/jamesmontealegre/Documents/projects/lab-BCP-resilience/scripts/create-secrets.sh /Users/jamesmontealegre/Documents/projects/lab-BCP-resilience/scripts/setup-chaos-mesh.sh /Users/jamesmontealegre/Documents/projects/lab-BCP-resilience/scripts/init-sql.sh)",
+      "Bash(terraform fmt -recursive -check)",
+      "Bash(terraform fmt -recursive)",
+      "Bash(kustomize build /Users/jamesmontealegre/Documents/projects/lab-BCP-resilience/k8s/base)",
+      "Bash(kubectl kustomize /Users/jamesmontealegre/Documents/projects/lab-BCP-resilience/k8s/base)",
+      "Bash(chmod +x /Users/jamesmontealegre/Documents/projects/lab-BCP-resilience/chaos/scenarios/common.sh /Users/jamesmontealegre/Documents/projects/lab-BCP-resilience/chaos/scenarios/dim1-health-probes.sh /Users/jamesmontealegre/Documents/projects/lab-BCP-resilience/chaos/scenarios/dim1-scenario-keepalive.sh /Users/jamesmontealegre/Documents/projects/lab-BCP-resilience/chaos/scenarios/dim2-async-processing.sh /Users/jamesmontealegre/Documents/projects/lab-BCP-resilience/chaos/scenarios/run-all.sh)",
+      "Bash(python3 -c \"import json; json.load\\(open\\(''/Users/jamesmontealegre/Documents/projects/lab-BCP-resilience/monitoring/grafana/dashboards/resilience-overview.json''\\)\\); print\\(''resilience-overview.json: valid JSON''\\)\")",
+      "Bash(python3 -c \"import json; json.load\\(open\\(''/Users/jamesmontealegre/Documents/projects/lab-BCP-resilience/monitoring/grafana/dashboards/test-execution.json''\\)\\); print\\(''test-execution.json: valid JSON''\\)\")",
+      "Bash(chmod +x /Users/jamesmontealegre/Documents/projects/lab-BCP-resilience/local/common.sh /Users/jamesmontealegre/Documents/projects/lab-BCP-resilience/local/dim1-health-probes.sh /Users/jamesmontealegre/Documents/projects/lab-BCP-resilience/local/dim2-async-processing.sh /Users/jamesmontealegre/Documents/projects/lab-BCP-resilience/local/run-all.sh)",
+      "Bash(git add .gitignore .env.example Makefile PLAN.md docker-compose.yml)",
+      "Bash(git add chaos/ k8s/ local/ monitoring/ scripts/ services/ sql/ terraform/)",
+      "Bash(git commit:*)",
+      "Bash(git branch cloud-azure)",
+      "Bash(git rm -r terraform/ k8s/ chaos/ scripts/ monitoring/servicemonitor.yaml)",
+      "Bash(git add -A)"
+    ]
+  }
+}

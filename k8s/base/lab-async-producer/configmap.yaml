@@ -1,7 +1,0 @@
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: lab-async-producer-config
-  namespace: resilience-lab
-data:
-  KAFKA_BOOTSTRAP_SERVERS: "ehub-ntlc-resilience-lab.servicebus.windows.net:9093"
