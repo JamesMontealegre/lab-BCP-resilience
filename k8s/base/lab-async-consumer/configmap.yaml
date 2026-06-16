@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: lab-async-consumer-config
+  namespace: resilience-lab
+data:
+  KAFKA_BOOTSTRAP_SERVERS: "ehub-ntlc-resilience-lab.servicebus.windows.net:9093"
+  STUB_SERVICE_URL: "http://lab-stub-service:18080"

@@ -1,0 +1,22 @@
+server:
+  port: 18080
+
+spring:
+  application:
+    name: lab-stub-service
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+  health:
+    livenessstate:
+      enabled: true
+    readinessstate:
+      enabled: true

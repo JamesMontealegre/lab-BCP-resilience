@@ -1,0 +1,87 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lab-async-consumer
+  namespace: resilience-lab
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: lab-async-consumer
+  template:
+    metadata:
+      labels:
+        app: lab-async-consumer
+    spec:
+      containers:
+        - name: lab-async-consumer
+          image: IMAGE_PLACEHOLDER/lab-async-consumer:latest
+          ports:
+            - containerPort: 18080
+          env:
+            - name: REDIS_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: redis-credentials
+                  key: host
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: redis-credentials
+                  key: password
+            - name: SQL_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: sql-credentials
+                  key: host
+            - name: SQL_DB
+              valueFrom:
+                secretKeyRef:
+                  name: sql-credentials
+                  key: database
+            - name: SQL_USER
+              valueFrom:
+                secretKeyRef:
+                  name: sql-credentials
+                  key: username
+            - name: SQL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: sql-credentials
+                  key: password
+            - name: KAFKA_CONNECTION_STRING
+              valueFrom:
+                secretKeyRef:
+                  name: kafka-credentials
+                  key: connection-string
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              valueFrom:
+                configMapKeyRef:
+                  name: lab-async-consumer-config
+                  key: KAFKA_BOOTSTRAP_SERVERS
+            - name: STUB_SERVICE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: lab-async-consumer-config
+                  key: STUB_SERVICE_URL
+          livenessProbe:
+            httpGet:
+              path: /api/health/liveness
+              port: 18080
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /api/health/readiness
+              port: 18080
+            initialDelaySeconds: 15
+            periodSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "250m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"

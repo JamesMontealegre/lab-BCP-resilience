@@ -1,0 +1,18 @@
+# Calico NetworkPolicy CRD — bloquea SOLO el puerto 6380 (Redis SSL)
+# sin afectar tráfico interno del cluster ni otros servicios
+apiVersion: crd.projectcalico.org/v1
+kind: NetworkPolicy
+metadata:
+  name: block-redis
+  namespace: resilience-lab
+spec:
+  selector: app == 'lab-sync-service' || app == 'lab-async-consumer'
+  types:
+    - Egress
+  egress:
+    - action: Deny
+      protocol: TCP
+      destination:
+        ports:
+          - 6380
+    - action: Allow

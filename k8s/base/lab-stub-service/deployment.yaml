@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lab-stub-service
+  namespace: resilience-lab
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: lab-stub-service
+  template:
+    metadata:
+      labels:
+        app: lab-stub-service
+    spec:
+      containers:
+        - name: lab-stub-service
+          image: IMAGE_PLACEHOLDER/lab-stub-service:latest
+          ports:
+            - containerPort: 18080
+          livenessProbe:
+            httpGet:
+              path: /api/health/liveness
+              port: 18080
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /api/health/readiness
+              port: 18080
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "256Mi"
+              cpu: "250m"

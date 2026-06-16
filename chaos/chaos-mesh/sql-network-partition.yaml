@@ -1,0 +1,18 @@
+# Corta conexiones TCP establecidas hacia SQL Server
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata:
+  name: sql-network-partition
+  namespace: resilience-lab
+spec:
+  action: partition
+  mode: all
+  selector:
+    namespaces:
+      - resilience-lab
+    labelSelectors:
+      app: lab-async-consumer
+  direction: to
+  externalTargets:
+    - "${SQL_HOST}"
+  duration: "120s"

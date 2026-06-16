@@ -1,0 +1,22 @@
+# Inyecta latencia en conexiones hacia Redis (para pruebas futuras de P95)
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata:
+  name: redis-network-delay
+  namespace: resilience-lab
+spec:
+  action: delay
+  mode: all
+  selector:
+    namespaces:
+      - resilience-lab
+    labelSelectors:
+      app: lab-sync-service
+  delay:
+    latency: "500ms"
+    correlation: "100"
+    jitter: "0ms"
+  direction: to
+  externalTargets:
+    - "${REDIS_HOST}"
+  duration: "120s"

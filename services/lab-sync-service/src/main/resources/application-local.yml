@@ -1,0 +1,8 @@
+# Local profile — overrides for Docker Compose (no SSL, no Azure)
+spring:
+  data:
+    redis:
+      port: 6379
+      ssl:
+        enabled: false
+      password: ""

@@ -1,0 +1,38 @@
+spring:
+  application:
+    name: lab-sync-service
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: 6380
+      password: ${REDIS_PASSWORD:}
+      ssl:
+        enabled: true
+      timeout: 1000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 4
+          min-idle: 2
+          max-wait: 173ms
+        shutdown-timeout: 5000ms
+
+server:
+  port: 18080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus,info
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,redis

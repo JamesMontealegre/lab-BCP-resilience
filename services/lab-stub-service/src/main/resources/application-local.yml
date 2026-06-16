@@ -1,0 +1,5 @@
+# Local profile — no Azure-specific overrides needed
+# This file exists for consistency across all services
+spring:
+  application:
+    name: lab-stub-service

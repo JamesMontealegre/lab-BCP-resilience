@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lab-async-producer
+  namespace: resilience-lab
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: lab-async-producer
+  template:
+    metadata:
+      labels:
+        app: lab-async-producer
+    spec:
+      containers:
+        - name: lab-async-producer
+          image: IMAGE_PLACEHOLDER/lab-async-producer:latest
+          ports:
+            - containerPort: 18080
+          env:
+            - name: KAFKA_CONNECTION_STRING
+              valueFrom:
+                secretKeyRef:
+                  name: kafka-credentials
+                  key: connection-string
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              valueFrom:
+                configMapKeyRef:
+                  name: lab-async-producer-config
+                  key: KAFKA_BOOTSTRAP_SERVERS
+          livenessProbe:
+            httpGet:
+              path: /api/health/liveness
+              port: 18080
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /api/health/readiness
+              port: 18080
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "200m"
+            limits:
+              memory: "384Mi"
+              cpu: "400m"

@@ -1,0 +1,29 @@
+# Local profile — overrides for Docker Compose
+spring:
+  data:
+    redis:
+      port: 6379
+      ssl:
+        enabled: false
+      password: ""
+
+  datasource:
+    url: jdbc:sqlserver://${SQL_HOST:sqlserver}:1433;databaseName=${SQL_DB:master};encrypt=false;trustServerCertificate=true
+    hikari:
+      connection-timeout: 5000
+      keepalive-time: 30000
+      connection-test-query: SELECT 1
+      maximum-pool-size: 5
+      minimum-idle: 2
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:kafka:9092}
+    consumer:
+      group-id: lab-account-order-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "*"
+    properties:
+      security.protocol: PLAINTEXT

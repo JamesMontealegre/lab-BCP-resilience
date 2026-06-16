@@ -1,0 +1,24 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: resilience-lab
+
+resources:
+  - namespace.yaml
+  - lab-sync-service/deployment.yaml
+  - lab-sync-service/service.yaml
+  - lab-sync-service/configmap.yaml
+  - lab-async-consumer/deployment.yaml
+  - lab-async-consumer/service.yaml
+  - lab-async-consumer/configmap.yaml
+  - lab-async-producer/deployment.yaml
+  - lab-async-producer/service.yaml
+  - lab-async-producer/configmap.yaml
+  - lab-stub-service/deployment.yaml
+  - lab-stub-service/service.yaml
+  - lab-stub-service/configmap.yaml
+  - lab-sql-runner/deployment.yaml
+  - lab-sql-runner/configmap.yaml
+
+commonLabels:
+  project: ntlc-resilience-lab

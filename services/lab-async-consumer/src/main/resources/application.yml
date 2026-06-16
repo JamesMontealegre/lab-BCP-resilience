@@ -1,0 +1,89 @@
+spring:
+  application:
+    name: lab-async-consumer
+
+  # --- Redis (Lettuce) ---
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: 6380
+      ssl:
+        enabled: true
+      password: ${REDIS_PASSWORD}
+      timeout: 1000ms
+      lettuce:
+        pool:
+          max-active: 4
+          max-idle: 2
+          min-idle: 1
+          max-wait: 100ms
+        shutdown-timeout: 5000ms
+      client-type: lettuce
+
+  # --- SQL Server (Hikari) ---
+  datasource:
+    url: jdbc:sqlserver://${SQL_HOST}:1433;databaseName=${SQL_DB};encrypt=true;trustServerCertificate=true
+    username: ${SQL_USER}
+    password: ${SQL_PASSWORD}
+    hikari:
+      connection-timeout: 5000
+      keepalive-time: 30000
+      connection-test-query: SELECT 1
+      maximum-pool-size: 5
+      minimum-idle: 2
+
+  # --- JPA ---
+  jpa:
+    hibernate:
+      ddl-auto: none
+    show-sql: false
+
+  # --- Kafka (Azure Event Hub with SASL_SSL) ---
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
+    consumer:
+      group-id: lab-account-order-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "*"
+    properties:
+      security.protocol: SASL_SSL
+      sasl.mechanism: PLAIN
+      sasl.jaas.config: >
+        org.apache.kafka.common.security.plain.PlainLoginModule required
+        username="$ConnectionString"
+        password="${KAFKA_CONNECTION_STRING}";
+
+# --- Server ---
+server:
+  port: 18080
+
+# --- Actuator / Health ---
+management:
+  endpoint:
+    health:
+      group:
+        liveness:
+          include: livenessState
+          show-details: always
+        readiness:
+          include: readinessState,redis,db
+          show-details: always
+      probes:
+        enabled: true
+  health:
+    livenessstate:
+      enabled: true
+    readinessstate:
+      enabled: true
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus,info
+
+# --- Stub service ---
+app:
+  stub-service:
+    url: ${STUB_SERVICE_URL:http://lab-stub-service:18080}

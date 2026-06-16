@@ -1,0 +1,190 @@
+version: "3.9"
+
+networks:
+  lab-net:
+    driver: bridge
+    name: resilience-lab-net
+
+services:
+  # ─── Infrastructure ──────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: lab-redis
+    ports:
+      - "6379:6379"
+    networks:
+      - lab-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: lab-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "${SA_PASSWORD:-Lab@ResilienceTest2024}"
+      MSSQL_PID: "Developer"
+    ports:
+      - "1433:1433"
+    networks:
+      - lab-net
+    healthcheck:
+      test: /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$${MSSQL_SA_PASSWORD}" -C -Q "SELECT 1" -b -o /dev/null
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  kafka:
+    image: bitnami/kafka:3.7
+    container_name: lab-kafka
+    environment:
+      # KRaft mode (no Zookeeper)
+      KAFKA_CFG_NODE_ID: "1"
+      KAFKA_CFG_PROCESS_ROLES: "controller,broker"
+      KAFKA_CFG_CONTROLLER_QUORUM_VOTERS: "1@kafka:9094"
+      KAFKA_CFG_LISTENERS: "PLAINTEXT://:9092,CONTROLLER://:9094"
+      KAFKA_CFG_ADVERTISED_LISTENERS: "PLAINTEXT://kafka:9092"
+      KAFKA_CFG_LISTENER_SECURITY_PROTOCOL_MAP: "CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT"
+      KAFKA_CFG_CONTROLLER_LISTENER_NAMES: "CONTROLLER"
+      KAFKA_CFG_INTER_BROKER_LISTENER_NAME: "PLAINTEXT"
+      # Topic auto-create
+      KAFKA_CFG_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_CFG_NUM_PARTITIONS: "1"
+      KAFKA_CFG_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+    ports:
+      - "9092:9092"
+    networks:
+      - lab-net
+    healthcheck:
+      test: kafka-topics.sh --bootstrap-server localhost:9092 --list || exit 1
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # SQL init job — runs schema + seed then exits
+  sql-init:
+    image: mcr.microsoft.com/mssql-tools18:latest
+    container_name: lab-sql-init
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    volumes:
+      - ./sql:/scripts:ro
+    networks:
+      - lab-net
+    entrypoint: >
+      bash -c '
+        echo "Waiting for SQL Server..."
+        sleep 5
+        /opt/mssql-tools18/bin/sqlcmd -S sqlserver -U sa -P "${SA_PASSWORD:-Lab@ResilienceTest2024}" -C -i /scripts/01-schema.sql
+        echo "Schema created."
+        /opt/mssql-tools18/bin/sqlcmd -S sqlserver -U sa -P "${SA_PASSWORD:-Lab@ResilienceTest2024}" -C -i /scripts/02-seed-data.sql
+        echo "Seed data inserted."
+        echo "SQL init complete."
+      '
+
+  # ─── Application Services ────────────────────────────────────
+  lab-sync-service:
+    build:
+      context: ./services/lab-sync-service
+      dockerfile: Dockerfile
+    container_name: lab-sync-service
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      REDIS_HOST: redis
+      REDIS_PASSWORD: ""
+    ports:
+      - "18080:18080"
+    networks:
+      - lab-net
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:18080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  lab-async-consumer:
+    build:
+      context: ./services/lab-async-consumer
+      dockerfile: Dockerfile
+    container_name: lab-async-consumer
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      REDIS_HOST: redis
+      REDIS_PASSWORD: ""
+      SQL_HOST: sqlserver
+      SQL_DB: master
+      SQL_USER: sa
+      SQL_PASSWORD: "${SA_PASSWORD:-Lab@ResilienceTest2024}"
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      STUB_SERVICE_URL: http://lab-stub-service:18080
+    ports:
+      - "18081:18080"
+    networks:
+      - lab-net
+    depends_on:
+      redis:
+        condition: service_healthy
+      sqlserver:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      sql-init:
+        condition: service_completed_successfully
+      lab-stub-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:18080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
+  lab-async-producer:
+    build:
+      context: ./services/lab-async-producer
+      dockerfile: Dockerfile
+    container_name: lab-async-producer
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    ports:
+      - "18082:18080"
+    networks:
+      - lab-net
+    depends_on:
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:18080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  lab-stub-service:
+    build:
+      context: ./services/lab-stub-service
+      dockerfile: Dockerfile
+    container_name: lab-stub-service
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+    ports:
+      - "18083:18080"
+    networks:
+      - lab-net
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:18080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s

@@ -1,0 +1,19 @@
+# Simula Azure Live Migration: corta conexiones TCP ya establecidas hacia Redis
+# Esto es lo que fuerza al socket keep-alive a detectar la ruptura
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata:
+  name: redis-partition
+  namespace: resilience-lab
+spec:
+  action: partition
+  mode: all
+  selector:
+    namespaces:
+      - resilience-lab
+    labelSelectors:
+      app: lab-sync-service
+  direction: to
+  externalTargets:
+    - "${REDIS_HOST}"
+  duration: "120s"

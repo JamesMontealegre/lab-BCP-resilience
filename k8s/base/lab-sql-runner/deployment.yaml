@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lab-sql-runner
+  namespace: resilience-lab
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: lab-sql-runner
+  template:
+    metadata:
+      labels:
+        app: lab-sql-runner
+    spec:
+      containers:
+        - name: lab-sql-runner
+          image: mcr.microsoft.com/mssql-tools18:latest
+          command: ["sleep", "infinity"]
+          env:
+            - name: SQL_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: sql-credentials
+                  key: host
+            - name: SQL_USER
+              valueFrom:
+                secretKeyRef:
+                  name: sql-credentials
+                  key: username
+            - name: SQL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: sql-credentials
+                  key: password
+            - name: SQL_DB
+              valueFrom:
+                secretKeyRef:
+                  name: sql-credentials
+                  key: database
+          volumeMounts:
+            - name: sql-scripts
+              mountPath: /scripts
+          resources:
+            requests:
+              memory: "64Mi"
+              cpu: "50m"
+            limits:
+              memory: "128Mi"
+              cpu: "100m"
+      volumes:
+        - name: sql-scripts
+          configMap:
+            name: sql-scripts

@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: lab-sync-service-config
+  namespace: resilience-lab
+data:
+  APPLICATION_NAME: lab-sync-service
